@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ابزار پیشرفته تبدیل تصاویر رنگی به سیاه و سفید با رابط کاربری زیبا و عملکرد سریع">
+    <meta name="author" content="Hamid Yarali">
+    <title>تبدیل عکس به سیاه و سفید</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+        
+        .loading {
+            display: none;
+        }
+        
+        .loading.active {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .result-container {
+            display: none;
+        }
+        
+        .result-container.show {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #hiddenCanvas {
+            display: none;
+        }
+        
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(120, 119, 198, 0.3);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 15px rgba(120, 119, 198, 0.5);
+        }
+        
+        .cyber-button {
+            background: linear-gradient(45deg, rgba(120, 119, 198, 0.3), rgba(255, 119, 198, 0.3));
+            border: 1px solid rgba(120, 119, 198, 0.6);
+            transition: all 0.2s ease;
+        }
+        
+        .cyber-button:hover {
+            background: linear-gradient(45deg, rgba(120, 119, 198, 0.5), rgba(255, 119, 198, 0.5));
+            box-shadow: 0 0 15px rgba(120, 119, 198, 0.4);
+            transform: translateY(-1px);
+        }
+        
+        .input-glow {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+        
+        .input-glow:focus {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(120, 119, 198, 0.7);
+            box-shadow: 0 0 10px rgba(120, 119, 198, 0.3);
+        }
+
+        /* Accessibility improvements */
+        .focus-visible:focus {
+            outline: 2px solid #7877c6;
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .md\:grid-cols-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Welcome Notification -->
+        <div id="welcomeNotification" class="fixed top-4 right-4 z-50 glass-effect rounded-xl p-4 max-w-sm transform translate-x-full transition-transform duration-500">
+            <div class="flex items-center gap-3">
+                <div class="text-2xl">👋</div>
+                <div>
+                    <h4 class="text-white font-semibold">خوش آمدید!</h4>
+                    <p class="text-white/80 text-sm">به ابزار تبدیل عکس خوش آمدید</p>
+                </div>
+                <button onclick="closeWelcome()" class="text-white/60 hover:text-white ml-2 focus-visible">✕</button>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-white mb-4 neon-text">
+                🎨 تبدیل عکس به سیاه و سفید
+            </h1>
+            <p class="text-lg md:text-xl text-white/80 max-w-2xl mx-auto">
+                عکس‌های رنگی خود را به راحتی به سیاه و سفید تبدیل کنید
+            </p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="max-w-4xl mx-auto glass-effect rounded-2xl p-8 shadow-2xl">
+            <!-- Input Section -->
+            <div class="mb-8">
+                <label for="imageUrl" class="block text-white text-lg font-semibold mb-4">
+                    🔗 لینک عکس را وارد کنید:
+                </label>
+                <div class="flex flex-col md:flex-row gap-4">
+                    <input 
+                        type="url" 
+                        id="imageUrl" 
+                        placeholder="https://example.com/image.jpg"
+                        class="flex-1 px-6 py-4 rounded-xl input-glow text-white placeholder-white/60 focus:outline-none focus-visible transition-all duration-300"
+                    >
+                    <button 
+                        onclick="convertImage()" 
+                        class="px-8 py-4 cyber-button text-white font-semibold rounded-xl transform hover:scale-105 focus-visible"
+                    >
+                        <span class="loading">⏳</span>
+                        <span class="button-text">تبدیل کن</span>
+                    </button>
+                </div>
+                <p class="text-white/60 text-sm mt-2">
+                    فرمت‌های پشتیبانی شده: JPG, JPEG, PNG (حداکثر 10 مگابایت)
+                </p>
+                
+                <!-- Sample Images -->
+                <div class="mt-4">
+                    <p class="text-white/80 text-sm mb-2">نمونه عکس‌ها برای تست:</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="useExample('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg')" class="px-4 py-2 glass-card hover:neon-glow text-white text-sm rounded-lg transition-all transform hover:scale-105 focus-visible">
+                            🌳 درخت
+                        </button>
+                        <button onclick="useExample('https://images.pexels.com/photos/206359/pexels-photo-206359.jpeg')" class="px-4 py-2 glass-card hover:neon-glow text-white text-sm rounded-lg transition-all transform hover:scale-105 focus-visible">
+                            🌅 غروب
+                        </button>
+                        <button onclick="useExample('https://images.pexels.com/photos/326055/pexels-photo-326055.jpeg')" class="px-4 py-2 glass-card hover:neon-glow text-white text-sm rounded-lg transition-all transform hover:scale-105 focus-visible">
+                            🦋 پروانه
+                        </button>
+                        <button onclick="useExample('https://images.pexels.com/photos/1252890/pexels-photo-1252890.jpeg')" class="px-4 py-2 glass-card hover:neon-glow text-white text-sm rounded-lg transition-all transform hover:scale-105 focus-visible">
+                            🌌 کهکشان
+                        </button>
+                    </div>
+                </div>
+
+                <!-- File Upload Option -->
+                <div class="mt-6 p-6 glass-card rounded-xl">
+                    <p class="text-white/90 text-base mb-3 font-medium">📁 یا عکس از کامپیوتر انتخاب کنید:</p>
+                    <input 
+                        type="file" 
+                        id="fileInput" 
+                        accept="image/*"
+                        class="block w-full text-sm text-white/80 file:mr-4 file:py-3 file:px-6 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:glass-card file:text-white hover:file:neon-glow file:cursor-pointer file:transition-all focus-visible"
+                        onchange="handleFileSelect(event)"
+                    >
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultContainer" class="result-container">
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Original Image -->
+                    <div class="text-center">
+                        <h3 class="text-white text-xl font-semibold mb-4">🖼️ عکس اصلی</h3>
+                        <div class="glass-card rounded-xl p-4 min-h-[300px] flex items-center justify-center">
+                            <img id="originalImage" src="" alt="عکس اصلی" class="max-w-full max-h-[400px] rounded-lg shadow-lg" loading="lazy">
+                        </div>
+                    </div>
+
+                    <!-- Grayscale Image -->
+                    <div class="text-center">
+                        <h3 class="text-white text-xl font-semibold mb-4">⚫ عکس سیاه و سفید</h3>
+                        <div class="glass-card rounded-xl p-4 min-h-[300px] flex items-center justify-center">
+                            <img id="grayscaleImage" src="" alt="عکس سیاه و سفید" class="max-w-full max-h-[400px] rounded-lg shadow-lg" loading="lazy">
+                        </div>
+                        <button 
+                            onclick="downloadImage()" 
+                            class="mt-4 px-6 py-3 cyber-button text-white font-semibold rounded-lg focus-visible"
+                        >
+                            📥 دانلود عکس
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorMessage" class="hidden mt-6 p-4 bg-red-500/20 border border-red-500/50 rounded-xl text-red-200 text-center">
+                <span id="errorText"></span>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="max-w-4xl mx-auto mt-12 grid md:grid-cols-3 gap-6">
+            <div class="glass-card rounded-xl p-6 text-center hover:neon-glow transition-all">
+                <div class="text-4xl mb-4">⚡</div>
+                <h3 class="text-white font-semibold text-lg mb-2">سریع و آسان</h3>
+                <p class="text-white/70">تبدیل فوری عکس‌ها مستقیماً در مرورگر شما</p>
+            </div>
+            <div class="glass-card rounded-xl p-6 text-center hover:neon-glow transition-all">
+                <div class="text-4xl mb-4">🔒</div>
+                <h3 class="text-white font-semibold text-lg mb-2">کاملاً امن</h3>
+                <p class="text-white/70">عکس‌ها هیچ‌جا ارسال نمی‌شوند، همه چیز محلی است</p>
+            </div>
+            <div class="glass-card rounded-xl p-6 text-center hover:neon-glow transition-all">
+                <div class="text-4xl mb-4">📱</div>
+                <h3 class="text-white font-semibold text-lg mb-2">سازگار با همه دستگاه‌ها</h3>
+                <p class="text-white/70">روی موبایل، تبلت و کامپیوتر کار می‌کند</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-16 glass-effect rounded-2xl p-8 max-w-4xl mx-auto">
+            <div class="text-center">
+                <div class="flex justify-center items-center gap-8 mb-6">
+                    <a href="https://www.instagram.com/hamidyaraliofficial?igsh=MWpxZjhhMHZuNnlpYQ==" target="_blank" class="glass-card rounded-xl p-4 hover:neon-glow transition-all transform hover:scale-105 group focus-visible">
+                        <div class="flex items-center gap-3">
+                            <div class="text-2xl">👨‍💻</div>
+                            <div class="text-right">
+                                <div class="text-white font-semibold group-hover:neon-text">توسعه دهنده</div>
+                                <div class="text-white/70 text-sm">Hamid Yarali</div>
+                            </div>
+                        </div>
+                    </a>
+                    
+                    <a href="https://github.com/HamidYaraliOfficial" target="_blank" class="glass-card rounded-xl p-4 hover:neon-glow transition-all transform hover:scale-105 group focus-visible">
+                        <div class="flex items-center gap-3">
+                            <div class="text-2xl">📚</div>
+                            <div class="text-right">
+                                <div class="text-white font-semibold group-hover:neon-text">گیت‌هاب</div>
+                                <div class="text-white/70 text-sm">سورس کد و پروژه‌ها</div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="border-t border-white/20 pt-6">
+                    <p class="text-white/60 text-sm">
+                        ساخته شده توسط Hamid Yarali با ❤️ برای شما | تمامی حقوق محفوظ است
+                    </p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Hidden Canvas for processing -->
+    <canvas id="hiddenCanvas"></canvas>
+
+    <script>
+        function showLoading(show) {
+            const loading = document.querySelector('.loading');
+            const buttonText = document.querySelector('.button-text');
+            
+            if (show) {
+                loading.classList.add('active');
+                buttonText.textContent = 'در حال تبدیل...';
+            } else {
+                loading.classList.remove('active');
+                buttonText.textContent = 'تبدیل کن';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const errorText = document.getElementById('errorText');
+            
+            errorText.textContent = message;
+            errorDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                errorDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        function isValidImageUrl(url) {
+            try {
+                new URL(url);
+                return url.match(/\.(jpeg|jpg|png)$/i);
+            } catch {
+                return false;
+            }
+        }
+
+        function convertToGrayscale(img) {
+            const canvas = document.getElementById('hiddenCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            
+            ctx.drawImage(img, 0, 0);
+            
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            
+            for (let i = 0; i < data.length; i += 4) {
+                const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+                data[i] = gray;     // Red
+                data[i + 1] = gray; // Green
+                data[i + 2] = gray; // Blue
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+            
+            return canvas.toDataURL('image/jpeg', 0.9);
+        }
+
+        async function convertImage() {
+            const imageUrl = document.getElementById('imageUrl').value.trim();
+            
+            if (!imageUrl) {
+                showError('لطفاً لینک عکس را وارد کنید یا فایل انتخاب کنید');
+                return;
+            }
+
+            if (!isValidImageUrl(imageUrl)) {
+                showError('لطفاً لینک معتبر (JPG, JPEG, PNG) وارد کنید');
+                return;
+            }
+
+            showLoading(true);
+            
+            const proxyServices = [
+                '',
+                'https://cors-anywhere.herokuapp.com/',
+                'https://api.allorigins.win/raw?url=',
+                'https://corsproxy.io/?'
+            ];
+            
+            let success = false;
+            
+            for (let i = 0; i < proxyServices.length && !success; i++) {
+                try {
+                    const proxyUrl = proxyServices[i] + (i === 0 ? imageUrl : encodeURIComponent(imageUrl));
+                    
+                    await new Promise((resolve, reject) => {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        
+                        img.onload = function() {
+                            try {
+                                document.getElementById('originalImage').src = imageUrl;
+                                const grayscaleDataUrl = convertToGrayscale(img);
+                                document.getElementById('grayscaleImage').src = grayscaleDataUrl;
+                                document.getElementById('resultContainer').classList.add('show');
+                                showLoading(false);
+                                success = true;
+                                resolve();
+                            } catch (error) {
+                                reject(error);
+                            }
+                        };
+                        
+                        img.onerror = function() {
+                            reject(new Error('Image load failed'));
+                        };
+                        
+                        setTimeout(() => {
+                            if (!success) {
+                                reject(new Error('Timeout'));
+                            }
+                        }, 10000);
+                        
+                        img.src = proxyUrl;
+                    });
+                    
+                } catch (error) {
+                    continue;
+                }
+            }
+            
+            if (!success) {
+                showError('نمی‌توان عکس را بارگذاری کرد. لطفاً عکس محلی انتخاب کنید یا لینک دیگری امتحان کنید');
+                showLoading(false);
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            if (!file.type.startsWith('image/')) {
+                showError('لطفاً فقط فایل‌های تصویری (JPG, JPEG, PNG) انتخاب کنید');
+                return;
+            }
+            
+            if (file.size > 10 * 1024 * 1024) {
+                showError('حجم فایل بیش از 10 مگابایت است');
+                return;
+            }
+            
+            showLoading(true);
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    try {
+                        document.getElementById('originalImage').src = e.target.result;
+                        const grayscaleDataUrl = convertToGrayscale(img);
+                        document.getElementById('grayscaleImage').src = grayscaleDataUrl;
+                        document.getElementById('resultContainer').classList.add('show');
+                        showLoading(false);
+                        document.getElementById('imageUrl').value = '';
+                    } catch (error) {
+                        showError('خطا در تبدیل عکس');
+                        showLoading(false);
+                    }
+                };
+                img.onerror = function() {
+                    showError('خطا در بارگذاری تصویر');
+                    showLoading(false);
+                };
+                img.src = e.target.result;
+            };
+            
+            reader.onerror = function() {
+                showError('خطا در خواندن فایل');
+                showLoading(false);
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        function downloadImage() {
+            const grayscaleImg = document.getElementById('grayscaleImage');
+            if (!grayscaleImg.src) {
+                showError('هیچ عکسی برای دانلود وجود ندارد');
+                return;
+            }
+            const link = document.createElement('a');
+            link.href = grayscaleImg.src;
+            link.download = `grayscale-image-${Date.now()}.jpg`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function useExample(url) {
+            document.getElementById('imageUrl').value = url;
+            document.getElementById('fileInput').value = '';
+            convertImage();
+        }
+
+        function showWelcome() {
+            const notification = document.getElementById('welcomeNotification');
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 500);
+            
+            setTimeout(() => {
+                closeWelcome();
+            }, 5000);
+        }
+        
+        function closeWelcome() {
+            const notification = document.getElementById('welcomeNotification');
+            notification.classList.add('translate-x-full');
+        }
+
+        window.addEventListener('load', function() {
+            const userLink = 'https://cdn.nody.ir/files/2021/07/02/nody-%D8%B9%DA%A9%D8%B3-%D9%86%D9%88%D8%B4%D8%AA%D9%87-%D8%B2%DB%8C%D8%A8%D8%A7-%D8%A8%D8%B1%D8%A7%DB%8C-%D9%88%D8%B6%D8%B9%DB%8C%D8%AA-1625220332.jpg';
+            document.getElementById('imageUrl').value = userLink;
+            showWelcome();
+        });
+
+        document.getElementById('imageUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                convertImage();
+            }
+        });
+
+        // Keyboard accessibility
+        document.querySelectorAll('button, a').forEach(element => {
+            element.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        });
+
+        // Prevent form submission
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.target.tagName !== 'INPUT') {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
